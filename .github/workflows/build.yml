@@ -14,7 +14,10 @@ jobs:
 
       - name: Unzip project archive
         run: |
-          unzip -o VLC-Android-Player-GitHub-Ready.zip -d project_src
+          mkdir -p project_src
+          ZIP_FILE=$(ls *.zip | head -n 1)
+          echo "Using archive: $ZIP_FILE"
+          unzip -o "$ZIP_FILE" -d project_src
           ls -la project_src
 
       - name: Set up JDK 17
