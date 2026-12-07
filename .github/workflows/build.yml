@@ -1,36 +1,54 @@
 name: Build APK
 
 on:
-  push:
   workflow_dispatch:
+  push:
+    branches: [ main ]
 
 jobs:
   build:
     runs-on: ubuntu-latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
 
-      - name: Unzip project
-        run: unzip -o ./*.zip
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
 
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
-          distribution: temurin
-          java-version: 17
+          distribution: 'temurin'
+          java-version: '17'
 
-      - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v3
-        with:
-          gradle-version: 8.4
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
 
       - name: Build APK
-        run: gradle assembleDebug --no-daemon
-        working-directory: AlphaPlay
+        run: |
+          set -e
+          PROJECT_DIR="."
+          if [ -d "AlphaPlay" ]; then
+            PROJECT_DIR="AlphaPlay"
+          elif [ -f "project.zip" ]; then
+            unzip -o project.zip -d extracted_src
+            if [ -d "extracted_src/AlphaPlay" ]; then
+              PROJECT_DIR="extracted_src/AlphaPlay"
+            else
+              PROJECT_DIR="extracted_src"
+            fi
+          fi
+
+          cd "$PROJECT_DIR"
+
+          WRAPPER_PROP="gradle/wrapper/gradle-wrapper.properties"
+          if [ -f "$WRAPPER_PROP" ]; then
+            sed -i 's|distributionUrl=.*|distributionUrl=https\\://services.gradle.org/distributions/gradle-8.9.3-all.zip|g' "$WRAPPER_PROP"
+          fi
+
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon --stacktrace
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: AlphaPlay-APK
-          path: AlphaPlay/app/build/outputs/apk/debug/*.apk
+          name: AlphaPlay-debug-apk
+          path: "**/app/build/outputs/apk/debug/*.apk"
